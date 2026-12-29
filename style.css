@@ -48,6 +48,9 @@ fieldset{border:0;padding:0;margin:14px 0 0}
 .status::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:#d98a1a;animation:pulse 1.2s infinite alternate}
 .status.ok::before{background:#3f8f3a}
 @keyframes pulse{to{transform:scale(.6);opacity:.5}}
+#guestLead{margin-bottom:0}
+.late{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#ffe3a3}
+.wide{display:block;width:100%;margin:14px 0 6px}
 #lobbyCard>.link{display:block;margin:0 auto}
 
 /* tavolo */

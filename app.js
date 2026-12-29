@@ -68,7 +68,7 @@ function drawHome() {
   $('#lvBox').hidden = net && cfg.fmt == 2;
   $('#go').textContent = invite ? 'Entra nella partita' : net ? 'Crea l’invito' : 'Dai le carte';
   $('#opts').hidden = !!invite; $('#inviteBox').hidden = $('#noInvite').hidden = !invite;
-  $('#resumeBox').hidden = !(s && !invite && Date.now() - s.at < 3 * 36e5);
+  $('#resumeBox').hidden = !(s && !invite && Date.now() - s.at < 3 * 36e5 && !(s.role === 'h' && expired(s.M)));
   $('#previewNote').hidden = !(PREVIEW && (net || invite)); $('#go').disabled = PREVIEW && (net || !!invite);
 }
 $('#setup').addEventListener('change', e => { const t = e.target; if (t.name) { cfg[t.name] = t.name === 'who' ? t.value : +t.value; saveCfg(); drawHome(); } });
@@ -85,9 +85,11 @@ let V = null;              // ciò che vedo io (tutti)
 let room = null, peerSeen = 0, timer = 0;
 const kinds = (n, net) => n === 2 ? ['h', net ? 'h' : 'zaza'] : ['h', 'zaza', net ? 'h' : 'totore', 'zizi'];
 const BOTNAME = { zaza: 'Zazà', zizi: 'Zizì', totore: 'Totore' };
+const INVITE = 36e5, NOREPLY = 20000; // l'invito vale 1 ora; dopo 20 secondi di silenzio avviso l'ospite
+const expired = m => !m.G && Date.now() - (m.born || 0) > INVITE;
 function newMatch(n, net, lv) {
   const k = kinds(n, net);
-  M = { n, net, lv, kinds: k, names: k.map(x => BOTNAME[x] || ''), wins: [0, 0], g: Date.now(), v: 0, first: E.randInt(n), G: null };
+  M = { n, net, lv, kinds: k, names: k.map(x => BOTNAME[x] || ''), wins: [0, 0], born: Date.now(), g: Date.now(), v: 0, first: E.randInt(n), G: null };
   M.names[0] = cfg.nick || 'Giocatore 1';
 }
 function deal() {
@@ -159,28 +161,43 @@ async function openRoom(secret, r, onMsg, saved) {
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
 }
 function heartbeat() {
-  if (!room) return;
+  if (!room || checkExpired()) return;
   room.tick();
   if (role === 'g') room.send({ k: 'hi', name: cfg.nick || 'Amico' });
   else if (M?.G) room.send({ k: 'view', view: viewFor(guestSeat()) });
   netStatus();
 }
+function checkExpired() {
+  if (role !== 'h' || !M || !expired(M)) return false;
+  room?.send({ k: 'bye' }); quit('L’invito è scaduto dopo un’ora. Creane uno nuovo!'); return true;
+}
+let waitFrom = 0; // da quando l'ospite aspetta, a collegamento attivo
 function netStatus() {
   if (!room) return; const bar = $('#netbar'), away = peerSeen && Date.now() - peerSeen > 11000;
   const other = V ? V.names[V.n === 2 ? 1 - V.me : (V.me + 2) % 4] : 'l’amico';
   bar.hidden = room.online && !away; bar.textContent = !room.online ? 'Collegamento perso, riprovo…' : `${other} si è allontanato, aspetto che torni…`;
   if ($('#lobby').hidden) return;
-  if (!room.online) lobbyMsg('Mi collego…'); else if (role === 'h') lobbyMsg('Collegato. Aspetto il tuo amico…', true); else lobbyMsg('Collegato. Aspetto chi ti ha invitato…', true);
+  if (!room.online) lobbyMsg('Mi collego…'); else if (role === 'h') lobbyMsg('Collegato. Aspetto il tuo amico…', true); else {
+    waitFrom ||= Date.now();
+    if (Date.now() - waitFrom < NOREPLY) return lobbyMsg('Collegato. Aspetto chi ti ha invitato…', true);
+    if ($('#lateBox').hidden) { $('#lateBox').hidden = false; talk($('#lobbyHost'), $('#lobbySay'), line(L.noreply), true); }
+    lobbyMsg('Continuo ad aspettare: se torna, si comincia.');
+  }
 }
 function lobbyMsg(t, ok) { const s = $('#lobbyStatus'); s.textContent = t; s.classList.toggle('ok', !!ok); }
 const clean = (s, n = 14) => String(s ?? '').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
+function lobbyFor(r) {
+  const h = r === 'h'; waitFrom = 0; $('#shareBox').hidden = !h; $('#guestLead').hidden = h; $('#lateBox').hidden = true;
+  $('#lobbyTitle').innerHTML = h ? 'Chiama <span>l’amico</span>' : 'Toc <span>toc!</span>'; $('#lobbyBack').textContent = h ? 'Annulla' : 'Inizia una nuova partita'; $('#lobbyBack').className = h ? 'link' : 'ghost wide';
+}
 function hostRoom(secret, saved) {
   if (!secret) newMatch(cfg.fmt, true, cfg.lv);
   const s = secret || Net.newSecret(), url = location.origin + location.pathname + location.search + '#' + s;
-  if (!M.G) { $('#link').value = url; $('#shareBox').hidden = false; show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), line(L.wait), true); }
+  if (!M.G) { $('#link').value = url; lobbyFor('h'); show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), line(L.wait), true); }
   openRoom(s, 'h', onHost, saved);
 }
 function onHost(m) {
+  if (checkExpired()) return;
   peerSeen = Date.now();
   if (m.k === 'hi') {
     M.names[guestSeat()] = clean(m.name) || 'Amico';
@@ -194,7 +211,7 @@ function onHost(m) {
   else if (m.k === 'bye') quit('Il tuo amico ha lasciato la partita.');
 }
 function joinRoom(secret) {
-  V = M = null; $('#shareBox').hidden = true; show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), line(L.joining), true);
+  V = M = null; lobbyFor('g'); show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), line(L.joining), true);
   const s = store.get('guest'); openRoom(secret, 'g', onGuest, s?.secret === secret && Date.now() - s.at < 12 * 36e5 ? s.net : null);
 }
 let pending = null;

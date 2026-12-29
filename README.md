@@ -35,12 +35,12 @@ Chi crea la partita fa da arbitro: tiene il mazzo e manda all'altro solo la sua 
 
 Limiti:
 
-- Il posto dell'amico va al primo che apre il link: mandalo solo a lui.
+- Il posto dell'amico va al primo che apre il link: mandalo solo a lui. Un invito senza risposta scade dopo un'ora.
 - Relay e server STUN (Cloudflare) vedono gli indirizzi IP. Con la linea diretta li vedono anche i due giocatori l'uno dell'altro.
 - I relay pubblici non danno garanzie e servono per iniziare la partita. Per usarne uno tuo cambia `RELAYS` in `net.js` e la CSP in `index.html`.
 - Chi crea la partita può leggere il mazzo con gli strumenti da sviluppatore.
 
-Quando modifichi i file, cambia il nome `briscola-3` in `sw.js`.
+Quando modifichi i file, cambia il nome `briscola-4` in `sw.js`.
 
 ## Librerie
 

@@ -48,17 +48,19 @@
     </div>
     <p class="hint warn" id="previewNote" hidden>Questa è l’anteprima: con un amico si gioca dal sito pubblicato.</p>
     <button class="big" id="go">Dai le carte</button>
-    <div class="row"><button type="button" class="link" id="rulesBtn">Regole e valori</button><button type="button" class="link" id="install" hidden>Installa l’app</button><button type="button" class="link" id="noInvite" hidden>Gioca senza invito</button></div>
+    <div class="row"><button type="button" class="link" id="rulesBtn">Regole e valori</button><button type="button" class="link" id="install" hidden>Installa l’app</button><button type="button" class="link" id="noInvite" hidden>Inizia una nuova partita</button></div>
   </form>
 </main>
 
 <main id="lobby" class="screen" hidden>
-  <h1>Chiama <span>l’amico</span></h1>
+  <h1 id="lobbyTitle">Chiama <span>l’amico</span></h1>
   <div class="hero"><div class="host" id="lobbyHost" data-m="bonus"></div><p class="bubble left" id="lobbySay" aria-live="polite"></p></div>
   <section class="card" id="lobbyCard">
-    <div id="shareBox"><p class="lead">Mandagli questo link. Dentro c’è la chiave della partita: dallo solo a lui.</p>
+    <div id="shareBox"><p class="lead">Mandagli questo link. Dentro c’è la chiave della partita: dallo solo a lui. Vale un’ora.</p>
     <input id="link" readonly aria-label="Link d’invito">
     <div class="two"><button class="big" id="share">Invia il link</button><button class="ghost" id="copy">Copia</button></div></div>
+    <p class="lead" id="guestLead" hidden>Appena chi ti ha invitato risponde, Zazà dà le carte.</p>
+    <p class="late" id="lateBox" role="alert" hidden><strong>Questo invito non risponde.</strong> Forse è scaduto: fattene mandare uno nuovo, oppure inizia tu una partita.</p>
     <p class="status" id="lobbyStatus" role="status"></p>
     <button class="link" id="lobbyBack">Annulla</button>
   </section>

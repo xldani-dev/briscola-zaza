@@ -1,5 +1,5 @@
 /* Prima la rete, poi la copia salvata: gli aggiornamenti arrivano subito e da solo si gioca anche offline. */
-const C = 'briscola-3';
+const C = 'briscola-4';
 const F = ['./', 'index.html', 'style.css', 'engine.js', 'art.js', 'net.js', 'frasi.js', 'app.js', 'mqtt.min.js', 'lilita.woff2', 'rubik-400.woff2', 'rubik-700.woff2', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('briscola-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
