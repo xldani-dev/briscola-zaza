@@ -73,6 +73,7 @@
   </header>
   <div id="board"></div>
   <p id="turn" role="status"></p>
+  <div id="clock" aria-hidden="true" hidden><span><i></i></span><b></b></div>
   <div id="signs" hidden></div>
   <button id="signBtn" class="ghost" aria-expanded="false" aria-controls="signs" hidden>Fai un segno</button>
   <p id="netbar" role="status" hidden></p>
@@ -84,6 +85,7 @@
   <p>Ognuno ha tre carte. Gioca chi è di turno, senza obbligo di seme. Prende la briscola più alta; se non ce ne sono, la carta più alta del seme uscito per primo. Chi prende pesca per primo e riparte.</p>
   <ul class="vals"><li><b>11</b>Asso</li><li><b>10</b>Tre</li><li><b>4</b>Re</li><li><b>3</b>Cavallo</li><li><b>2</b>Fante</li><li><b>0</b>Le altre</li></ul>
   <p>I punti sono 120: vince chi arriva a 61, a 60 è pari. In coppia i punti si sommano. Zazà li conta di nascosto e li svela solo alla fine.</p>
+  <p>Per ogni mossa hai 45 secondi: se scadono, gioca Zazà al posto tuo.</p>
   <p>In 2 contro 2 con l’amico puoi mandargli i <strong>segni</strong>: li vede solo lui.</p>
   <button class="big" data-x="close">Ho capito</button></dialog>
 
@@ -94,6 +96,7 @@
 <script src="engine.js"></script>
 <script src="art.js"></script>
 <script src="net.js"></script>
+<script src="frasi.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

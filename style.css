@@ -87,6 +87,13 @@ fieldset{border:0;padding:0;margin:14px 0 0}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 #turn{position:absolute;left:0;right:0;margin:0;text-align:center;z-index:40;pointer-events:none;font-size:20px;color:var(--cream);text-shadow:0 2px 0 #7d1c1a,0 0 10px rgba(80,0,0,.6)}
 #turn.me{color:var(--gold)}
+#clock{position:absolute;z-index:40;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none}
+#clock span{width:120px;height:8px;border-radius:9px;background:rgba(60,8,8,.55);overflow:hidden}
+#clock i{display:block;height:100%;border-radius:9px;background:var(--cream);transition:width .25s linear}
+#clock b{min-width:22px;font:16px/1 Lilita,sans-serif;color:var(--cream);text-shadow:0 1px 3px #4a0a0a;font-variant-numeric:tabular-nums}
+#clock.low i{background:var(--gold)}
+#clock.low b{color:var(--gold);font-size:22px;animation:pulse .5s infinite alternate}
+#clock.stop{opacity:.7}
 #signBtn{position:absolute;z-index:45;right:10px;min-height:44px;font-size:14px;background:var(--cream);box-shadow:0 3px 0 #c9a96a}
 #signs{position:absolute;z-index:55;left:10px;right:10px;max-width:480px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:18px;background:var(--cream);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #signs button{min-height:46px;border-radius:12px;background:#ecdab4;font-weight:700;font-size:14px;padding:4px 8px}

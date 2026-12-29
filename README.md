@@ -20,8 +20,9 @@ e poi http://localhost:8000. Serve HTTPS oppure localhost: la cifratura del brow
 |---|---|
 | `engine.js` | regole, turni, tre livelli dei bot (nessuna dipendenza dal browser) |
 | `art.js` | carte e personaggi in SVG |
+| `frasi.js` | le frasi di Zazà, divise per momento |
 | `net.js` | stanza online e cifratura |
-| `app.js` | schermate, tavolo, voce e frasi di Zazà |
+| `app.js` | schermate, tavolo, timer e voce di Zazà |
 | `sw.js` | funzionamento offline e installazione |
 
 ## Collegamento e sicurezza
@@ -39,7 +40,7 @@ Limiti:
 - I relay pubblici non danno garanzie e servono per iniziare la partita. Per usarne uno tuo cambia `RELAYS` in `net.js` e la CSP in `index.html`.
 - Chi crea la partita può leggere il mazzo con gli strumenti da sviluppatore.
 
-Quando modifichi i file, cambia il nome `briscola-2` in `sw.js`.
+Quando modifichi i file, cambia il nome `briscola-3` in `sw.js`.
 
 ## Librerie
 

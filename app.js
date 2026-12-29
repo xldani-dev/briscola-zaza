@@ -33,27 +33,14 @@ function speak(txt, el) {
   u.onstart = () => el.classList.add('talk'); u.onend = u.onerror = () => el.classList.remove('talk');
   TTS.speak(u); return true;
 }
-const L = {
-  greet: ['Uè! Ce facimmo na briscola?', 'Assettateve, ca ’e carte so’ calde!', 'Jamme bell’, stasera se joca!'],
-  deal: ['Mo’ do ’e carte io. Mane a posto!', 'Una a te, una a me… senza ’mbruoglie!', 'Mischio, taglio e servo. Jamme!'],
-  dealNew: ['N’ata partita! ’O sapevo ca turnave.'],
-  load: ['Uh! Nu carico ncopp’ ’o tavolo!', 'Mamma mia, che carta ha jettato!', 'E chella è robba bona!'],
-  trump: ['Briscola! Se fa sul serio.', 'Uè, è asciuta ’a briscola!'],
-  takeBig: ['Bella presa, guagliò!', 'Accussì se joca!', 'Te sì fatto na spesa!'],
-  takeFrom: ['Chesta m’ ’a piglio io, grazie!', 'Mmm, che bontà! Ne tiene n’ata?', 'E tu me l’hê servuta ncopp’ ’o piatto!'],
-  loseBig: ['Chesta fa male, eh?', 'E vabbuò, capita pure ’e meglie.', 'Nun fa accussì, ’a partita è longa.'],
-  robbed: ['Aaah! M’hê fatto fessa!', 'E bravo! Me l’hê arrubbata!', 'Chesta m’ ’a segno…'],
-  small: ['Vaco liscio.', 'Robba ’e niente.', 'Chianu chianu…'],
-  lastDraw: ['’O mazzo è fernuto: mo’ se vede chi sape jucà!', 'Ultime carte! ’O core me fa tutùm.'],
-  idle: ['Guagliò, ’e carte nun se jocano sule!', 'Piénsace, piénsace… io tengo tiempo.', 'M’è cresciuta n’antenna aspettanno.'],
-  poke: ['’O punteggio? È segreto!', 'Uè! Me fai ’o solletico!', 'Tengo n’uocchio sulo, ma veco tutto.', 'Nun te dico chi sta vincenno. E nun insistere!'],
-  secret: ['’O punteggio? È segreto, t’ ’o dico â fine!'],
-  win: ['Hê vinto! E chi t’ ’o ffa fà ’e faticà?', 'Che partita! Me levo ’o cappiello.'],
-  lose: ['Hê perzo, ma cu eleganza.', '’A prossima vota ’e carte stanno cu te. Forse.'],
-  draw: ['Sissanta a sissanta! Nun ce pozzo credere!'],
-  poorMe: ['Hê vinto tu… famme assettà nu mumento.'], proudMe: ['Aggio vinto io! Applausi, grazie, grazie!'],
-  wait: ['Mannalo ’o cumpagno tuojo! Io intanto mischio.'], joining: ['Sto bussanno â porta…']
-};
+const L = Frasi;
+// Pesca da un sacchetto mescolato: una frase torna solo quando sono uscite tutte le altre
+const bags = new Map();
+function line(list) {
+  let b = bags.get(list); if (!b) bags.set(list, b = { left: [], last: '' });
+  if (!b.left.length) { b.left = list.slice(); for (let i = b.left.length - 1; i > 0; i--) { const j = E.randInt(i + 1); [b.left[i], b.left[j]] = [b.left[j], b.left[i]]; } if (b.left.length > 1 && b.left.at(-1) === b.last) b.left.reverse(); }
+  return b.last = b.left.pop();
+}
 const SIGNS = ['Tengo l’asso di briscola', 'Tengo il tre di briscola', 'Ho una briscola', 'Metti il carico!', 'Prendila tu', 'Vado liscio', 'Non ho niente', 'Bravo!'];
 const TAUNT = ['Bella mossa!', 'Ahi ahi…', 'Muoviti!', 'Che fortuna!', 'Ci sto pensando', 'Bravo!'];
 
@@ -88,7 +75,7 @@ $('#setup').addEventListener('change', e => { const t = e.target; if (t.name) { 
 $('#nick').addEventListener('input', e => { cfg.nick = e.target.value.trim(); saveCfg(); });
 $('#setup').addEventListener('submit', e => { e.preventDefault(); ac(); if (invite) joinRoom(invite); else if (cfg.who === 'net') hostRoom(); else startLocal(); });
 $('#noInvite').onclick = () => { invite = null; history.replaceState(null, '', location.pathname + location.search); drawHome(); };
-$('#heroHost').onclick = () => { mood($('#heroHost'), 'bonus', 900); talk($('#heroHost'), $('#heroSay'), pick(L.poke), true); };
+$('#heroHost').onclick = () => { mood($('#heroHost'), 'bonus', 900); talk($('#heroHost'), $('#heroSay'), line(L.poke), true); };
 const myName = () => cfg.nick || (role === 'g' ? 'Amico' : 'Tu');
 
 /* ---------- partita: lato arbitro ---------- */
@@ -105,19 +92,46 @@ function newMatch(n, net, lv) {
 }
 function deal() {
   M.G = E.newGame(M.n, M.first); M.first = (M.first + 1) % M.n;
-  M.g = Math.max(Date.now(), M.g + 1); M.v = 0; M.dealing = true; $('#end').close();
+  M.g = Math.max(Date.now(), M.g + 1); M.v = 0; M.dealing = true; M.auto = null; $('#end').close();
   push(); clearTimeout(timer); timer = setTimeout(() => { M.dealing = false; push(); step(); }, calm ? 300 : 1900);
 }
 // Vista per un posto: mai mazzo, mani altrui o punteggio in corso
 function viewFor(seat) {
   const G = M.G, over = G.phase === 'over';
-  return { g: M.g, v: M.v, n: M.n, me: seat, kinds: M.kinds, names: M.names, phase: M.dealing ? 'deal' : G.phase, turn: G.turn, hand: G.hands[seat], counts: G.hands.map(h => h.length), table: G.table, win: G.win, trump: G.trump, deck: G.deck.length, trick: G.trick, pts: over ? G.piles : null, wins: over ? M.wins : null };
+  return { g: M.g, v: M.v, n: M.n, me: seat, kinds: M.kinds, names: M.names, phase: M.dealing ? 'deal' : G.phase, turn: G.turn, hand: G.hands[seat], counts: G.hands.map(h => h.length), table: G.table, win: G.win, trump: G.trump, deck: G.deck.length, trick: G.trick, pts: over ? G.piles : null, wins: over ? M.wins : null, left: Math.max(0, M.left ?? TURN), auto: M.auto || null };
 }
 const guestSeat = () => M.n === 2 ? 1 : 2;
 function push() {
+  const k = `${M.g}-${M.G.trick}-${M.G.table.length}-${!!M.dealing}`;
+  if (k !== M.clock) { M.clock = k; M.left = TURN; } // nuova mossa: si riparte da 45 secondi
   M.v++; store.set('match', { at: Date.now(), role, M, secret: room?.secret, net: room?.state });
   update(viewFor(0)); if (role === 'h') room?.send({ k: 'view', view: viewFor(guestSeat()) });
 }
+/* ---------- timer: lo tiene l'arbitro, l'ospite lo mostra ---------- */
+const TURN = 45000, HURRY = 10000;
+const lost = () => !!room && (!room.online || !peerSeen || Date.now() - peerSeen > 11000);
+const human = w => w.phase === 'play' && w.turn >= 0 && w.kinds[w.turn] === 'h';
+// Il tempo si ferma se l'altro è scollegato e, da soli, con un menu aperto o l'app in secondo piano
+const paused = () => role === 'l' ? document.hidden || !!document.querySelector('dialog[open]') : lost();
+let clockAt = Date.now(), guestLeft = TURN, lastSec = 0;
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(1000, now - clockAt); clockAt = now; // se il telefono dorme il tempo non corre
+  if (!V || $('#table').hidden) return;
+  const on = human(V) && !pending, stop = paused();
+  if (role === 'g') { if (!stop) guestLeft = Math.max(0, guestLeft - dt); }
+  else if (on && !stop && !M.dealing) { M.left -= dt; if (M.left <= (V.turn === V.me ? 0 : -1500)) { autoPlay(); return; } } // un margine per la mossa dell'amico già in viaggio
+  drawClock(on, Math.max(0, role === 'g' ? guestLeft : M.left), stop);
+}, 250);
+function autoPlay() {
+  const G = M.G, s = G.turn, c = E.bot(G, s, 1);
+  if (!E.play(G, s, c)) return; M.auto = { s, t: G.trick, i: G.table.length }; push(); step();
+}
+function drawClock(on, left, stop) {
+  const c = $('#clock'), sec = Math.ceil(left / 1000), mine = V.turn === V.me; c.hidden = !on; if (!on) { lastSec = 0; return; }
+  c.classList.toggle('low', left <= HURRY && !stop); c.classList.toggle('stop', stop); c.firstElementChild.firstElementChild.style.width = left / TURN * 100 + '%'; c.lastElementChild.textContent = stop ? 'pausa' : sec;
+  if (sec !== lastSec) { if (mine && !stop && sec <= 10 && sec > 0) { sfx.tick(); if (sec === 10 && lastSec === 11) say(L.hurry); } lastSec = sec; }
+}
+
 function step() {
   clearTimeout(timer); const G = M.G; if (M.dealing) return;
   if (G.phase === 'resolve') timer = setTimeout(() => {
@@ -152,9 +166,9 @@ function heartbeat() {
   netStatus();
 }
 function netStatus() {
-  if (!room) return; const bar = $('#netbar'), lost = peerSeen && Date.now() - peerSeen > 11000;
+  if (!room) return; const bar = $('#netbar'), away = peerSeen && Date.now() - peerSeen > 11000;
   const other = V ? V.names[V.n === 2 ? 1 - V.me : (V.me + 2) % 4] : 'l’amico';
-  bar.hidden = room.online && !lost; bar.textContent = !room.online ? 'Collegamento perso, riprovo…' : `${other} si è allontanato, aspetto che torni…`;
+  bar.hidden = room.online && !away; bar.textContent = !room.online ? 'Collegamento perso, riprovo…' : `${other} si è allontanato, aspetto che torni…`;
   if ($('#lobby').hidden) return;
   if (!room.online) lobbyMsg('Mi collego…'); else if (role === 'h') lobbyMsg('Collegato. Aspetto il tuo amico…', true); else lobbyMsg('Collegato. Aspetto chi ti ha invitato…', true);
 }
@@ -163,7 +177,7 @@ const clean = (s, n = 14) => String(s ?? '').replace(/[\u0000-\u001f\u202a-\u202
 function hostRoom(secret, saved) {
   if (!secret) newMatch(cfg.fmt, true, cfg.lv);
   const s = secret || Net.newSecret(), url = location.origin + location.pathname + location.search + '#' + s;
-  if (!M.G) { $('#link').value = url; $('#shareBox').hidden = false; show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), pick(L.wait), true); }
+  if (!M.G) { $('#link').value = url; $('#shareBox').hidden = false; show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), line(L.wait), true); }
   openRoom(s, 'h', onHost, saved);
 }
 function onHost(m) {
@@ -180,7 +194,7 @@ function onHost(m) {
   else if (m.k === 'bye') quit('Il tuo amico ha lasciato la partita.');
 }
 function joinRoom(secret) {
-  V = M = null; $('#shareBox').hidden = true; show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), pick(L.joining), true);
+  V = M = null; $('#shareBox').hidden = true; show('lobby'); lobbyMsg('Mi collego…'); talk($('#lobbyHost'), $('#lobbySay'), line(L.joining), true);
   const s = store.get('guest'); openRoom(secret, 'g', onGuest, s?.secret === secret && Date.now() - s.at < 12 * 36e5 ? s.net : null);
 }
 let pending = null;
@@ -190,7 +204,8 @@ function onGuest(m) {
     const w = m.view; if (V && (w.g < V.g || (w.g === V.g && w.v < V.v))) return;
     if ($('#table').hidden) openTable();
     if (V && w.g !== V.g) { $('#end').close(); pending = null; }
-    if (pending && (w.trick !== pending.t || !w.hand.includes(pending.c))) pending = null;
+    guestLeft = w.left;
+    if (pending && (w.trick !== pending.t || w.turn !== w.me || !w.hand.includes(pending.c))) pending = null; // arrivata, oppure tempo scaduto
     if (pending) room.send(pending); // la mossa si era persa: la rimando
     else if (!V || w.v !== V.v || w.g !== V.g) update(w);
   } else if (m.k === 'say') showSign(0, m.x);
@@ -202,7 +217,7 @@ const isCard = c => Number.isInteger(c) && c >= 0 && c < 40, isSeat = (s, n) => 
 function okView(w) {
   try {
     const nums = a => Array.isArray(a) && a.length === 2 && a.every(Number.isFinite);
-    const ok = [2, 4].includes(w.n) && w.me === w.n / 2 && w.hand.length <= 3 && w.hand.every(isCard) && w.table.length <= w.n && w.table.every(x => isCard(x.c) && isSeat(x.s, w.n)) && isCard(w.trump) && isSeat(w.turn, w.n) && isSeat(w.win, w.n) && w.counts.length === w.n && w.counts.every(x => x >= 0 && x <= 3) && w.deck >= 0 && w.deck <= 40 && w.kinds.length === w.n && w.kinds.every(k => ['h', 'zaza', 'zizi', 'totore'].includes(k)) && ['deal', 'play', 'resolve', 'over'].includes(w.phase) && [w.g, w.v, w.trick].every(Number.isFinite) && (w.phase !== 'over' || (nums(w.pts) && nums(w.wins)));
+    const ok = [2, 4].includes(w.n) && w.me === w.n / 2 && w.hand.length <= 3 && w.hand.every(isCard) && w.table.length <= w.n && w.table.every(x => isCard(x.c) && isSeat(x.s, w.n)) && isCard(w.trump) && isSeat(w.turn, w.n) && isSeat(w.win, w.n) && w.counts.length === w.n && w.counts.every(x => x >= 0 && x <= 3) && w.deck >= 0 && w.deck <= 40 && w.kinds.length === w.n && w.kinds.every(k => ['h', 'zaza', 'zizi', 'totore'].includes(k)) && ['deal', 'play', 'resolve', 'over'].includes(w.phase) && [w.g, w.v, w.trick, w.left].every(Number.isFinite) && w.left <= TURN && (!w.auto || (isSeat(w.auto.s, w.n) && Number.isFinite(w.auto.t) && Number.isFinite(w.auto.i))) && (w.phase !== 'over' || (nums(w.pts) && nums(w.wins)));
     if (ok) w.names = w.kinds.map((_, i) => clean(w.names[i]) || 'Amico');
     return ok;
   } catch { return false; }
@@ -215,7 +230,7 @@ function quit(msg) {
   lock?.release?.().catch(() => {}); lock = null; store.set('match', null); invite = null;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('#netbar').hidden = true;
-  show('home'); drawHome(); talk($('#heroHost'), $('#heroSay'), msg || pick(L.greet), true);
+  show('home'); drawHome(); talk($('#heroHost'), $('#heroSay'), msg || line(L.greet), true);
 }
 const leave = () => { room?.send({ k: 'bye' }); quit(); };
 
@@ -247,11 +262,17 @@ function buildWho() {
   bub = document.createElement('div'); bub.className = 'bubble off ' + (side ? 'down' : 'left'); bub.style.cssText = side ? `right:10px;bottom:${H - H * .285 + size * .55}px;max-width:${W * .52}px` : `left:${W * .24 + size * .56}px;top:${H * .115}px;max-width:${W * .7 - size * .56}px`;
   sign = document.createElement('div'); sign.className = 'bubble sign off left'; sign.style.cssText = `left:${W * .24 + size * .5}px;top:${H * .235}px;max-width:${W * .42}px`;
   const cnt = document.createElement('div'); cnt.className = 'cnt'; cnt.id = 'cnt'; board.append(bub, sign, cnt);
-  $('#turn').style.top = geo.myY - geo.ch * geo.hand / 2 - 40 + 'px';
+  $('#turn').style.top = geo.myY - geo.ch * geo.hand / 2 - 52 + 'px'; $('#clock').style.top = geo.myY - geo.ch * geo.hand / 2 - 24 + 'px';
   const b = $('#signBtn'); b.hidden = !room; b.style.bottom = $('#signs').style.bottom = H - (geo.myY - geo.ch * geo.hand / 2) + 44 + 'px';
   b.textContent = V.n === 4 ? 'Fai un segno' : 'Di’ qualcosa';
 }
-const say = list => { if (zaza) talk(zaza, bub, typeof list === 'string' ? list : pick(list)); };
+let saidAt = 0;
+// force: frase importante, interrompe. Altrimenti Zazà parla solo se tace da un po'
+function say(list, name = '', force = true) {
+  if (!zaza || (!force && Date.now() - saidAt < 5000)) return;
+  saidAt = Date.now(); talk(zaza, bub, line(list).replace('{n}', () => name || 'Chillo'));
+}
+const maybe = (p, list, name) => { if (Math.random() < p) say(list, name, false); };
 function place(key, card, x, y, o = {}) {
   let e = nodes.get(key); const { cw } = geo, t = (x, y, r, s) => `translate(${x - cw / 2}px,${y - cw * .8}px) rotate(${r}deg) scale(${s})`;
   if (!e) {
@@ -299,24 +320,36 @@ function playMine(c) {
 }
 
 /* ---------- Zazà commenta ---------- */
-let idleT = 0;
+let idleT = 0, streak = { s: -1, n: 0 };
+const cardLine = c => { const r = c % 10, tr = E.suit(c) === E.suit(V.trump); return tr && E.pts(c) >= 10 ? [1, L.bigTrump] : r === 0 ? [.8, L.ace] : r === 2 ? [.8, L.three] : tr ? [.35, L.trump] : r === 9 ? [.35, L.king] : r === 8 ? [.35, L.horse] : r === 7 ? [.35, L.jack] : [.08, L.tiny]; };
 function react(prev) {
   clearTimeout(idleT); const same = prev && prev.g === V.g;
   const foe = V.kinds.includes('zaza'), mySide = s => s % 2 === V.me % 2, P = a => a.reduce((t, x) => t + E.pts(x.c), 0);
-  if (!same) { if (V.phase === 'deal') { sfx.deal(); zaza.classList.add('push'); setTimeout(() => zaza?.classList.remove('push'), 1500); say(prev ? L.dealNew : L.deal); } if (V.phase !== 'over') return; }
-  if (V.phase === 'over') return finish();
-  if (same && V.table.length > prev.table.length) {
-    const c = V.table.at(-1).c; sfx.card();
-    if (V.phase !== 'resolve') { if (E.pts(c) >= 10 && Math.random() < .6) say(L.load); else if (E.suit(c) === E.suit(V.trump) && Math.random() < .25) say(L.trump); }
+  if (!same) {
+    streak = { s: -1, n: 0 };
+    if (V.phase === 'deal') { sfx.deal(); zaza.classList.add('push'); setTimeout(() => zaza?.classList.remove('push'), 1500); say(prev ? L.dealNew : L.deal); }
+    if (V.phase !== 'over') return;
   }
+  if (V.phase === 'over') return finish();
+  if (prev?.phase === 'deal' && V.phase === 'play' && Math.random() < .6) setTimeout(() => { if (V) say(L.first[E.SUITS[E.suit(V.trump)]], '', false); }, 2600);
+  const played = same && V.table.length > prev.table.length, a = V.auto;
+  if (played) sfx.card();
+  if (played && a && a.t === V.trick && a.i === V.table.length) say(a.s === V.me ? L.timeout : L.timeoutOther, V.names[a.s]);
+  else if (played && V.phase !== 'resolve') maybe(...cardLine(V.table.at(-1).c));
   if (V.phase === 'resolve' && (!same || prev.phase !== 'resolve')) {
-    const p = P(V.table), us = mySide(V.win); setTimeout(() => us ? sfx.take() : p > 3 && sfx.lose(), 350);
-    if (p >= 10) { if (us) { mood(zaza, foe ? 'lose' : 'win', 2400); say(foe && Math.random() < .6 ? L.robbed : L.takeBig); } else { mood(zaza, foe ? 'win' : 'idle', 2400); say(foe ? L.takeFrom : L.loseBig); } }
-    else if (p === 0 && Math.random() < .2) say(L.small);
+    const p = P(V.table), w = V.win, us = mySide(w), mate = us && w !== V.me; setTimeout(() => us ? sfx.take() : p > 3 && sfx.lose(), 350);
+    streak = streak.s === w ? { s: w, n: streak.n + 1 } : { s: w, n: 1 };
+    if (p >= 10) {
+      if (us) { mood(zaza, foe ? 'lose' : 'win', 2400); say(mate && Math.random() < .5 ? L.mate : foe && Math.random() < .6 ? L.robbed : L.takeBig, V.names[w]); }
+      else { mood(zaza, foe ? 'win' : 'idle', 2400); say(V.kinds[w] === 'zizi' ? L.zizi : foe ? L.takeFrom : L.loseBig, V.names[w]); }
+    } else if (streak.n >= 3 && w === V.me) maybe(.6, L.streak);
+    else maybe(.3, p ? L.middle : L.small);
   }
   if (same && prev.deck && !V.deck) say(L.lastDraw);
+  else if (same && prev.deck > 20 && V.deck <= 20 && V.deck) maybe(.8, L.half);
+  else if (same && prev.phase === 'resolve' && V.phase === 'play' && V.hand.length === 1 && !V.deck) maybe(.8, L.lastCard);
   if (foe && zaza && V.phase === 'play' && V.kinds[V.turn] === 'zaza') mood(zaza, 'think'); else if (zaza?.dataset.m === 'think') mood(zaza, 'idle');
-  if (V.phase === 'play' && V.turn === V.me) { if (same && prev.turn !== V.me) { sfx.mine(); if (document.visibilityState === 'visible' && room) navigator.vibrate?.(40); } idleT = setTimeout(() => say(L.idle), 22000); }
+  if (V.phase === 'play' && V.turn === V.me) { if (same && prev.turn !== V.me) { sfx.mine(); if (document.visibilityState === 'visible' && room) navigator.vibrate?.(40); } idleT = setTimeout(() => { if (!paused()) say(L.idle); }, 18000); }
 }
 function finish() {
   const t = V.me % 2, a = V.pts[t], b = V.pts[1 - t], res = a > b ? 'win' : a < b ? 'lose' : 'draw', foe = V.kinds.includes('zaza');
@@ -330,8 +363,8 @@ function finish() {
     if (k < 1) return requestAnimationFrame(tick);
     $('#endTitle').textContent = { win: 'Hai vinto!', lose: 'Hai perso', draw: 'Pari e patta' }[res]; $('#tally').style.visibility = ''; $('#again').disabled = false;
     if (V.n === 4 && res !== 'draw') $('#endTitle').textContent = res === 'win' ? 'Avete vinto!' : 'Avete perso';
-    const line = pick(res === 'draw' ? L.draw : foe ? (res === 'win' ? L.poorMe.concat(L.win) : L.proudMe) : L[res]);
-    $('#endSay').textContent = line; mood(h, res === 'draw' ? 'bonus' : (res === 'win') === !foe ? 'big' : foe && res === 'lose' ? 'big' : 'lose'); speak(line, h);
+    const text = line(res === 'draw' ? L.draw : foe ? (res === 'win' ? (Math.random() < .6 ? L.poorMe : L.win) : L.proudMe) : L[res]);
+    $('#endSay').textContent = text; mood(h, res === 'draw' ? 'bonus' : (res === 'win') === !foe ? 'big' : foe && res === 'lose' ? 'big' : 'lose'); speak(text, h);
     if (res === 'win') { sfx.win(); confetti(); } else sfx.lose(); };
   requestAnimationFrame(tick);
 }
