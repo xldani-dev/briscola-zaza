@@ -8,6 +8,15 @@ Il gioco è su https://xldani-dev.github.io/briscola-zaza/. Su Android, Chrome p
 
 GitHub Pages pubblica il branch `main` dalla cartella `/ (root)`: ogni push aggiorna il sito.
 
+## Le due versioni
+
+| Versione | Indirizzo | Cartella |
+|---|---|---|
+| 1.0 | https://xldani-dev.github.io/briscola-zaza/ | principale |
+| 2.0, nuova grafica | https://xldani-dev.github.io/briscola-zaza/v2/ | `v2/` |
+
+Ognuna ha un pulsante per passare all'altra. Regole e collegamento sono gli stessi: due amici possono giocare insieme anche con versioni diverse. Chi modifica `net.js` o i messaggi in `app.js` deve farlo in entrambe.
+
 ## Provarla sul PC
 
     python3 -m http.server 8000
@@ -40,7 +49,7 @@ Limiti:
 - I relay pubblici non danno garanzie e servono per iniziare la partita. Per usarne uno tuo cambia `RELAYS` in `net.js` e la CSP in `index.html`.
 - Chi crea la partita può leggere il mazzo con gli strumenti da sviluppatore.
 
-Quando modifichi i file, cambia il nome `briscola-4` in `sw.js`.
+Quando modifichi i file, aumenta il numero della cache in `sw.js` (`briscola-5` per la 1.0, `briscola-v2-1` per la 2.0).
 
 ## Librerie
 

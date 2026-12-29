@@ -42,6 +42,7 @@ fieldset{border:0;padding:0;margin:14px 0 0}
 .ghost{min-height:50px;padding:0 16px;border-radius:14px;font-weight:700;background:#ecdab4}
 .link{min-height:44px;padding:0 10px;font-weight:700;color:#8a0f4d;text-decoration:underline;text-underline-offset:3px}
 .row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px;margin-top:8px}
+.ver{display:grid;place-items:center;min-height:50px;margin:10px 0 6px;border-radius:14px;background:#5b2a86;color:#fff;font-weight:700;text-decoration:none;box-shadow:0 3px 0 #361859}
 .two{display:grid;grid-template-columns:2fr 1fr;gap:10px;align-items:end}
 .two .ghost{min-height:58px}
 .status{display:flex;gap:10px;align-items:center;margin:16px 0 4px;font-weight:700}

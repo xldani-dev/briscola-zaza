@@ -416,6 +416,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e;
 $('#install').onclick = async () => { await deferred?.prompt(); deferred = null; $('#install').hidden = true; };
 if (!PREVIEW && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 addEventListener('hashchange', () => { readInvite(); if (invite && !$('#home').hidden) drawHome(); });
+// passaggio all'altra versione: se c'è un invito lo porta con sé
+$('#verLink').hidden = PREVIEW; $('#verLink').onclick = e => { e.preventDefault(); location.href = 'v2/' + (invite ? '#' + invite : ''); };
 readInvite(); drawHome();
 if (invite) $('#heroSay').textContent = 'Uè, t’hanno sfidato! Scrive ’o nomme e trase.';
 }
