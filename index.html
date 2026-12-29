@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Briscola ’e Zazà</title>
+<meta name="claude:search" content="Gioco della briscola con carte napoletane e la presentatrice Zazà, creatura gelatinosa con un occhio solo che dà le carte, commenta a voce in napoletano e gioca da avversaria. Si gioca da soli o con un amico tramite link, 1 contro 1 o 2 contro 2, con tre livelli di difficoltà e punteggio segreto fino alla fine. Scena serale sul golfo con Vesuvio e tovaglia a quadri rossa.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--solo-sito-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!--/solo-sito-->
+<meta name="theme-color" content="#0d3b4c">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice">
+    <defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d3b4c"/><stop offset=".55" stop-color="#2f7079"/><stop offset=".85" stop-color="#f2906a"/><stop offset="1" stop-color="#ffc27a"/></linearGradient>
+    <linearGradient id="mare" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e98f6f"/><stop offset=".4" stop-color="#22687a"/><stop offset="1" stop-color="#0f4456"/></linearGradient></defs>
+    <rect width="800" height="420" fill="url(#cielo)"/>
+    <g fill="#fff3d6"><circle cx="90" cy="60" r="1.600"/><circle cx="210" cy="120" r="1.300"/><circle cx="330" cy="40" r="1.500"/><circle cx="455" cy="95" r="1.200"/><circle cx="560" cy="35" r="1.700"/><circle cx="700" cy="85" r="1.400"/><circle cx="640" cy="140" r="1.100"/><circle cx="270" cy="75" r="1"/></g>
+    <circle cx="315" cy="318" r="34" fill="#ffe2a0"/>
+    <path d="M300 340 C370 325 410 240 446 208 Q456 214 466 210 Q474 218 490 212 C530 260 580 322 700 340Z" fill="#3d4f6b"/><path d="M466 210 Q474 218 490 212 C530 260 580 322 700 340 H520 C510 300 480 250 466 210Z" fill="#2c3a55"/>
+    <path d="M468 206 q-10-16 4-28 t0-30" fill="none" stroke="#f7c9a8" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+    <rect y="338" width="800" height="82" fill="url(#mare)"/><path d="M285 348h60M296 357h40M304 366h24" stroke="#ffe2a0" stroke-width="3" stroke-linecap="round"/>
+    <path d="M0 338 V282 h34 v-18 h38 v24 h26 v-34 q17-20 34 0 v30 h28 v18 h30 v36Z" fill="#17384a"/><path d="M640 338 v-26 h36 v-24 h30 v-16 h42 v22 h52 v44Z" fill="#17384a"/>
+    <g fill="#ffd06b"><path d="M12 296h8v10h-8zM46 280h8v10h-8zM108 272h8v11h-8zM148 300h8v9h-8zM690 300h8v9h-8zM724 288h8v10h-8zM764 308h8v9h-8z"/></g>
+    <path d="M0 26 Q200 92 400 40 T800 22" fill="none" stroke="#0a2a37" stroke-width="3"/>
+    <g id="luci"></g>
+  </svg>
+</div>
+
+<main id="home" class="screen">
+  <h1>Briscola <span>’e Zazà</span></h1>
+  <div class="hero"><button class="host" id="heroHost" data-m="idle" aria-label="Zazà: toccala"></button><p class="bubble left" id="heroSay" aria-live="polite">Uè! Ce facimmo na briscola?</p></div>
+  <form class="card" id="setup">
+    <div id="resumeBox" hidden><button type="button" class="big" id="resume">Riprendi la partita</button></div>
+    <div id="inviteBox" hidden><p class="lead">Ti hanno invitato a giocare.</p></div>
+    <label for="nick">Il tuo nome</label>
+    <input id="nick" maxlength="14" autocomplete="nickname" placeholder="Come ti chiami?">
+    <div id="opts">
+      <fieldset><legend>Con chi giochi</legend><div class="seg"><label><input type="radio" name="who" value="solo" checked><span>Da solo</span></label><label><input type="radio" name="who" value="net"><span>Con un amico</span></label></div></fieldset>
+      <fieldset><legend>Formula</legend><div class="seg"><label><input type="radio" name="fmt" value="2" checked><span>1 contro 1</span></label><label><input type="radio" name="fmt" value="4"><span>2 contro 2</span></label></div><p class="hint" id="fmtHint"></p></fieldset>
+      <fieldset id="lvBox"><legend>Quanto è brava Zazà</legend><div class="seg three"><label><input type="radio" name="lv" value="0"><span>Distratta</span></label><label><input type="radio" name="lv" value="1" checked><span>Sveglia</span></label><label><input type="radio" name="lv" value="2"><span>Tremenda</span></label></div><p class="hint" id="lvHint"></p></fieldset>
+    </div>
+    <p class="hint warn" id="previewNote" hidden>Questa è l’anteprima: con un amico si gioca dal sito pubblicato.</p>
+    <button class="big" id="go">Dai le carte</button>
+    <div class="row"><button type="button" class="link" id="rulesBtn">Regole e valori</button><button type="button" class="link" id="install" hidden>Installa l’app</button><button type="button" class="link" id="noInvite" hidden>Gioca senza invito</button></div>
+  </form>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <h1>Chiama <span>l’amico</span></h1>
+  <div class="hero"><div class="host" id="lobbyHost" data-m="bonus"></div><p class="bubble left" id="lobbySay" aria-live="polite"></p></div>
+  <section class="card" id="lobbyCard">
+    <div id="shareBox"><p class="lead">Mandagli questo link. Dentro c’è la chiave della partita: dallo solo a lui.</p>
+    <input id="link" readonly aria-label="Link d’invito">
+    <div class="two"><button class="big" id="share">Invia il link</button><button class="ghost" id="copy">Copia</button></div></div>
+    <p class="status" id="lobbyStatus" role="status"></p>
+    <button class="link" id="lobbyBack">Annulla</button>
+  </section>
+</main>
+
+<main id="table" hidden>
+  <div class="cloth" aria-hidden="true"></div>
+  <header>
+    <button class="ico" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="tag" id="trumpTag"></div>
+    <div class="tag secret"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11q9 8 18 0M6 14.500l-2 3M12 16v3.500M18 14.500l2 3"/></svg>Punti segreti</div>
+  </header>
+  <div id="board"></div>
+  <p id="turn" role="status"></p>
+  <div id="signs" hidden></div>
+  <button id="signBtn" class="ghost" aria-expanded="false" aria-controls="signs" hidden>Fai un segno</button>
+  <p id="netbar" role="status" hidden></p>
+</main>
+
+<dialog id="menu"><h2>Pausa</h2><p class="hint" id="linkInfo" hidden></p><div class="stack"><button class="big" data-x="close">Torna al tavolo</button><button class="ghost" id="voiceBtn"></button><button class="ghost" id="soundBtn"></button><button class="ghost" id="rulesBtn2">Regole e valori</button><button class="ghost danger" id="leave">Lascia la partita</button></div></dialog>
+
+<dialog id="rules"><h2>Regole e valori</h2>
+  <p>Ognuno ha tre carte. Gioca chi è di turno, senza obbligo di seme. Prende la briscola più alta; se non ce ne sono, la carta più alta del seme uscito per primo. Chi prende pesca per primo e riparte.</p>
+  <ul class="vals"><li><b>11</b>Asso</li><li><b>10</b>Tre</li><li><b>4</b>Re</li><li><b>3</b>Cavallo</li><li><b>2</b>Fante</li><li><b>0</b>Le altre</li></ul>
+  <p>I punti sono 120: vince chi arriva a 61, a 60 è pari. In coppia i punti si sommano. Zazà li conta di nascosto e li svela solo alla fine.</p>
+  <p>In 2 contro 2 con l’amico puoi mandargli i <strong>segni</strong>: li vede solo lui.</p>
+  <button class="big" data-x="close">Ho capito</button></dialog>
+
+<dialog id="end"><div class="host" id="endHost" data-m="idle"></div><h2 id="endTitle"></h2><p id="endSay"></p>
+  <div class="score"><div><span id="nA"></span><b id="pA">0</b></div><div><span id="nB"></span><b id="pB">0</b></div></div><div class="bar"><i id="barA"></i><em></em></div>
+  <p class="hint" id="tally"></p><button class="big" id="again">Rivincita</button><button class="link" id="endLeave">Torna all’inizio</button></dialog>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="net.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
